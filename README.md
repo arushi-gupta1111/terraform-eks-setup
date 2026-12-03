@@ -14,7 +14,24 @@ Personal EKS lab in Stockholm (`eu-north-1`). Terraform reuses the existing VPC 
 
 2. Check that `109.41.177.127/32` still matches your Mac's public IPv4 address. If it changed, update the default of `public_access_cidrs` in `terraform/cluster.tf`. This variable controls both the public EKS endpoint and worker NodePort ingress.
 3. Commit the files, including `terraform/.terraform.lock.hcl`, and push to `main`. Open **Actions → Terraform EKS plan** to review the plan. You can also dispatch the workflow manually on `main`. It uses Terraform 1.14.0, GitHub OIDC, and the S3 state key `eks/arushi-eks-cluster/terraform.tfstate` with native S3 locking.
-4. Review the plan before enabling a separate apply workflow. For a first plan against empty state the role needs to read subnet details, add-on versions and worker AMI parameters. Planning against deployed resources will also need refresh permissions for those resources. Applying the plan requires separate provisioning permissions and approval.
+4. Review the plan before running the first apply.
+
+## First apply
+
+From the repository root, scope the existing role to this repository's `main` branch and add its initial provisioning permissions. The trust update replaces the role's trust policy. Use it if this role is dedicated to this lab.
+
+```bash
+aws iam update-assume-role-policy --profile eks-admin \
+  --role-name GitHubActions-Terraform-Lab-Role \
+  --policy-document file://iam/github-actions-trust.json
+
+aws iam put-role-policy --profile eks-admin \
+  --role-name GitHubActions-Terraform-Lab-Role \
+  --policy-name Terraform-EKS-First-Apply \
+  --policy-document file://iam/github-actions-first-apply.json
+```
+
+Open **Actions → Terraform EKS first apply → Run workflow**, select `main`, and type `arushi-eks-cluster`. This workflow creates a fresh plan, checks that the plan only adds resources, and applies that saved plan. This starts AWS charges for the cluster and workers. A push to `main` runs the plan workflow. Run future updates or destroy operations through a separately reviewed plan and IAM authorization.
 
 ## After an approved apply
 

@@ -1,0 +1,53 @@
+name: Terraform EKS first apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_cluster:
+        description: Type arushi-eks-cluster to authorize provisioning
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-eks
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_cluster == 'arushi-eks-cluster'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14.0"
+          terraform_wrapper: false
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::788353521849:role/GitHubActions-Terraform-Lab-Role
+          aws-region: eu-north-1
+          allowed-account-ids: 788353521849
+      - run: terraform init -input=false -lockfile=readonly
+      - run: terraform validate
+      - name: Plan first deployment
+        run: terraform plan -input=false -no-color -lock-timeout=5m -out=first-apply.tfplan
+      - name: Verify the plan only creates resources
+        run: |
+          terraform show -json first-apply.tfplan | jq -e '
+            all(.resource_changes[]?;
+              .change.actions == ["create"] or
+              .change.actions == ["read"] or
+              .change.actions == ["no-op"]
+            )
+          '
+      - name: Apply the saved plan
+        run: terraform apply -input=false -no-color -lock-timeout=5m first-apply.tfplan

@@ -1,0 +1,155 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateTaggedStandardClusterInStockholm",
+      "Effect": "Allow",
+      "Action": "eks:CreateCluster",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-north-1",
+          "aws:RequestTag/arushi-tag1": "true",
+          "aws:RequestTag/arushi-tag2": "true"
+        }
+      }
+    },
+    {
+      "Sid": "ProvisionAndReadLabCluster",
+      "Effect": "Allow",
+      "Action": [
+        "eks:DescribeCluster",
+        "eks:CreateAddon",
+        "eks:CreateAccessEntry",
+        "eks:TagResource"
+      ],
+      "Resource": "arn:aws:eks:eu-north-1:788353521849:cluster/arushi-eks-cluster"
+    },
+    {
+      "Sid": "ReadLabAddonsAndAccess",
+      "Effect": "Allow",
+      "Action": [
+        "eks:DescribeAddon",
+        "eks:DescribeAccessEntry",
+        "eks:ListAssociatedAccessPolicies",
+        "eks:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:eks:eu-north-1:788353521849:addon/arushi-eks-cluster/*",
+        "arn:aws:eks:eu-north-1:788353521849:access-entry/arushi-eks-cluster/*"
+      ]
+    },
+    {
+      "Sid": "GrantAdminToTheExistingLabUser",
+      "Effect": "Allow",
+      "Action": "eks:AssociateAccessPolicy",
+      "Resource": "arn:aws:eks:eu-north-1:788353521849:access-entry/arushi-eks-cluster/*",
+      "Condition": {
+        "StringEquals": {
+          "eks:principalArn": "arn:aws:iam::788353521849:user/eks-admin-cli-arushi",
+          "eks:policyArn": "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+        }
+      }
+    },
+    {
+      "Sid": "CreateAndReadLabRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:GetRole",
+        "iam:ListRoleTags",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:TagRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::788353521849:role/arushi-eks-cluster-control-plane",
+        "arn:aws:iam::788353521849:role/arushi-eks-cluster-linux",
+        "arn:aws:iam::788353521849:role/arushi-eks-cluster-windows"
+      ]
+    },
+    {
+      "Sid": "AttachControlPlanePolicies",
+      "Effect": "Allow",
+      "Action": "iam:AttachRolePolicy",
+      "Resource": "arn:aws:iam::788353521849:role/arushi-eks-cluster-control-plane",
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": [
+            "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
+            "arn:aws:iam::aws:policy/AmazonEKSVPCResourceController"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "AttachWorkerPolicies",
+      "Effect": "Allow",
+      "Action": "iam:AttachRolePolicy",
+      "Resource": [
+        "arn:aws:iam::788353521849:role/arushi-eks-cluster-linux",
+        "arn:aws:iam::788353521849:role/arushi-eks-cluster-windows"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": [
+            "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+            "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly",
+            "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ProvisionWorkerInstanceProfiles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateInstanceProfile",
+        "iam:GetInstanceProfile",
+        "iam:ListInstanceProfileTags",
+        "iam:TagInstanceProfile",
+        "iam:AddRoleToInstanceProfile"
+      ],
+      "Resource": [
+        "arn:aws:iam::788353521849:instance-profile/arushi-eks-cluster-linux",
+        "arn:aws:iam::788353521849:instance-profile/arushi-eks-cluster-windows"
+      ]
+    },
+    {
+      "Sid": "PassControlPlaneRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::788353521849:role/arushi-eks-cluster-control-plane",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "eks.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "PassWorkerRoles",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::788353521849:role/arushi-eks-cluster-linux",
+        "arn:aws:iam::788353521849:role/arushi-eks-cluster-windows"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ec2.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "CreateEKSServiceLinkedRoleIfNeeded",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "arn:aws:iam::788353521849:role/aws-service-role/eks.amazonaws.com/AWSServiceRoleForAmazonEKS",
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": "eks.amazonaws.com"
+        }
+      }
+    }
+  ]
+}

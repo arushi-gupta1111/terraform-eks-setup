@@ -10,7 +10,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: terraform-eks-plan
+  group: terraform-eks
 
 jobs:
   plan:
