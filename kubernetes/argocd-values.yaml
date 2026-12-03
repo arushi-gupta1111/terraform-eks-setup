@@ -1,0 +1,7 @@
+global:
+  nodeSelector:
+    kubernetes.io/os: linux
+server:
+  service:
+    type: NodePort
+    nodePortHttps: 30043

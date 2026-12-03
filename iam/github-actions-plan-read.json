@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadEKSAddonVersions",
+      "Effect": "Allow",
+      "Action": "eks:DescribeAddonVersions",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadWorkerImageParameters",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": [
+        "arn:aws:ssm:eu-north-1::parameter/aws/service/eks/optimized-ami/1.35/amazon-linux-2023/x86_64/standard/recommended/image_id",
+        "arn:aws:ssm:eu-north-1::parameter/aws/service/ami-windows-latest/Windows_Server-2022-English-Core-EKS_Optimized-1.35/image_id"
+      ]
+    }
+  ]
+}

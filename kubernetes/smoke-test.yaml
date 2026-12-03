@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: linux-dns-check
+spec:
+  os:
+    name: linux
+  nodeSelector:
+    kubernetes.io/os: linux
+  restartPolicy: Never
+  containers:
+    - name: dns
+      image: busybox:1.37
+      command: ["nslookup", "kubernetes.default.svc.cluster.local"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows-dns-check
+spec:
+  os:
+    name: windows
+  nodeSelector:
+    kubernetes.io/os: windows
+  tolerations:
+    - key: os
+      operator: Equal
+      value: windows
+      effect: NoSchedule
+  restartPolicy: Never
+  containers:
+    - name: dns
+      image: mcr.microsoft.com/windows/servercore:ltsc2022
+      command:
+        - powershell.exe
+        - -NonInteractive
+        - -Command
+        - '$ErrorActionPreference = "Stop"; Resolve-DnsName kubernetes.default.svc.cluster.local -DnsOnly'

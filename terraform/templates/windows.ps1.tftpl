@@ -1,0 +1,10 @@
+<powershell>
+$ErrorActionPreference = 'Stop'
+& "$env:ProgramFiles\Amazon\EKS\Start-EKSBootstrap.ps1" `
+  -EKSClusterName "${cluster_name}" `
+  -APIServerEndpoint "${endpoint}" `
+  -Base64ClusterCA "${ca}" `
+  -ServiceCIDR "${service_cidr}" `
+  -DNSClusterIP "${dns_ip}" `
+  -KubeletExtraArgs "--register-with-taints=os=windows:NoSchedule"
+</powershell>
